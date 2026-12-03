@@ -1,1 +1,274 @@
 
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meu Controle Financeiro</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#100d19;color:white;font-family:Arial,sans-serif}
+.container{max-width:750px;margin:auto}
+h1,h2{color:#c084fc}
+h1,.subtitulo{text-align:center}
+.subtitulo{color:#c4b5fd}
+.card,.resumo,.grafico-card,.mensal,.saldo-card{background:#251632;padding:18px;border-radius:15px;margin:18px 0}
+input,select,button{width:100%;padding:12px;margin:7px 0;border-radius:8px;border:1px solid #7045a1}
+input,select{background:#110d1b;color:white}
+button{background:#9333ea;color:white;border:0;cursor:pointer}
+.resumos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.resumo{text-align:center;margin:0}
+.receita{color:#4ade80}.despesa{color:#f87171}
+.saldo-card{text-align:center;background:#5b21b6}
+.saldo-card p{font-size:26px;font-weight:bold}
+.barra-fundo{height:20px;background:#49365c;border-radius:20px;overflow:hidden}
+.barra{height:100%;width:0;border-radius:20px;transition:width .3s}
+#barraReceitas{background:#4ade80}#barraDespesas{background:#f87171}
+#barraMeta{background:#c084fc}#barraLimite{background:#a855f7}
+li{list-style:none;background:#251632;padding:12px;margin:10px 0;border-radius:10px;overflow-wrap:anywhere}
+#lista{padding:0}
+.botao-editar{background:#7c3aed;width:auto}.botao-excluir{background:#dc2626;width:auto}
+.historico{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin-top:15px}
+th,td{padding:10px;text-align:center;border-bottom:1px solid #49365c}
+th{color:#c084fc;background:#1c1529}td{background:#251632}
+.alerta{padding:14px;border-radius:10px;margin-top:15px;font-weight:bold}
+.alerta-normal{background:#251632;color:#c084fc}
+.alerta-atencao{background:#78350f;color:#fde68a}
+.alerta-estourado{background:#7f1d1d;color:#fecaca}
+@media(max-width:480px){body{padding:10px}.resumos{grid-template-columns:1fr 1fr}th,td{padding:7px;font-size:12px}}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>💜 Meu Controle Financeiro</h1>
+<p class="subtitulo">Organize seu dinheiro com facilidade 🖤</p>
+
+<section class="card">
+<h2>Nova movimentação</h2>
+<input id="descricao" placeholder="Descrição">
+<input id="dataMovimentacao" type="date">
+<input id="valor" type="number" min="0" step="0.01" placeholder="Valor (R$)">
+<select id="tipo"><option value="receita">Receita</option><option value="despesa">Despesa</option></select>
+<button id="botaoAdicionar" onclick="adicionarMovimentacao()">Adicionar movimentação</button>
+<button id="botaoCancelar" onclick="cancelarEdicao()" style="display:none;background:#555">Cancelar edição</button>
+</section>
+
+<div class="resumos">
+<div class="resumo"><h3>💚 Receitas</h3><p id="totalReceitas" class="receita">R$ 0,00</p></div>
+<div class="resumo"><h3>❤️ Despesas</h3><p id="totalDespesas" class="despesa">R$ 0,00</p></div>
+</div>
+<div class="saldo-card"><h3>💜 Saldo atual</h3><p id="saldo">R$ 0,00</p></div>
+
+<section class="card">
+<h2>🎯 Minha meta de economia</h2>
+<input id="metaValor" type="number" min="0" step="0.01" placeholder="Quanto quero juntar? (R$)">
+<button onclick="salvarMeta()">💜 Definir meta</button>
+<p id="textoMeta">Defina sua meta para começar!</p>
+<div class="barra-fundo"><div id="barraMeta" class="barra"></div></div>
+<p id="progressoMeta">0% concluído</p>
+</section>
+
+<section class="grafico-card">
+<h2>📊 Receitas x Despesas</h2>
+<p>💚 Receitas</p><div class="barra-fundo"><div id="barraReceitas" class="barra"></div></div><p id="valorGraficoReceitas">R$ 0,00</p>
+<p>❤️ Despesas</p><div class="barra-fundo"><div id="barraDespesas" class="barra"></div></div><p id="valorGraficoDespesas">R$ 0,00</p>
+</section>
+
+<section class="mensal">
+<h2>🗓️ Resumo mensal</h2>
+<label for="mesSelecionado">Escolha o mês:</label>
+<input id="mesSelecionado" type="month" onchange="atualizarTela()">
+<div class="resumos">
+<div class="resumo"><h3>💚 Receitas do mês</h3><p id="receitasMes" class="receita">R$ 0,00</p></div>
+<div class="resumo"><h3>❤️ Despesas do mês</h3><p id="despesasMes" class="despesa">R$ 0,00</p></div>
+</div>
+<div class="saldo-card"><h3>💜 Saldo do mês</h3><p id="saldoMes">R$ 0,00</p></div>
+</section>
+
+<section class="card">
+<h2>🚦 Limite de gastos mensal</h2>
+<p>Defina quanto você pode gastar no mês escolhido acima.</p>
+<input id="limiteValor" type="number" min="0" step="0.01" placeholder="Meu limite mensal (R$)">
+<button onclick="salvarLimite()">💜 Salvar limite do mês</button>
+<p id="textoLimite">Defina um limite para controlar seus gastos.</p>
+<div class="barra-fundo"><div id="barraLimite" class="barra"></div></div>
+<p id="porcentagemLimite">0% utilizado</p>
+<div id="alertaLimite" class="alerta alerta-normal">Tudo tranquilo! Você ainda não definiu um limite.</div>
+</section>
+
+<section class="card historico">
+<h2>📚 Histórico de meses</h2>
+<p>Veja e compare suas finanças ao longo dos meses.</p>
+<table><thead><tr><th>Mês</th><th>Receitas</th><th>Despesas</th><th>Saldo</th></tr></thead><tbody id="tabelaHistorico"></tbody></table>
+</section>
+
+<section class="card">
+<h2>📋 Movimentações</h2>
+<button onclick="exportarExcel()">📥 Baixar movimentações</button>
+<select id="filtro" onchange="atualizarTela()">
+<option value="todos">Todas as movimentações</option>
+<option value="receita">Somente receitas</option>
+<option value="despesa">Somente despesas</option>
+</select>
+<ul id="lista"></ul>
+</section>
+</div>
+
+<script>
+// Recupera os dados que já foram salvos neste navegador.
+let movimentacoes=JSON.parse(localStorage.getItem("movimentacoes"))||[];
+let metaEconomia=Number(localStorage.getItem("metaEconomia"))||0;
+let limitesMensais=JSON.parse(localStorage.getItem("limitesMensais"))||{};
+let indiceEditando=null;
+
+const porId=id=>document.getElementById(id);
+const dinheiro=valor=>"R$ "+valor.toFixed(2).replace(".",",");
+const hoje=()=>{
+ const data=new Date();
+ return data.getFullYear()+"-"+String(data.getMonth()+1).padStart(2,"0")+"-"+String(data.getDate()).padStart(2,"0");
+};
+porId("dataMovimentacao").value=hoje();
+porId("mesSelecionado").value=hoje().slice(0,7);
+
+function salvarDados(){
+ localStorage.setItem("movimentacoes",JSON.stringify(movimentacoes));
+}
+function salvarMeta(){
+ const valor=Number(porId("metaValor").value);
+ if(!Number.isFinite(valor)||valor<=0){alert("Digite um valor válido para sua meta!");return;}
+ metaEconomia=valor;
+ localStorage.setItem("metaEconomia",metaEconomia);
+ atualizarTela();
+}
+function salvarLimite(){
+ const mes=porId("mesSelecionado").value,valor=Number(porId("limiteValor").value);
+ if(!mes){alert("Escolha um mês primeiro!");return;}
+ if(!Number.isFinite(valor)||valor<=0){alert("Digite um limite válido!");return;}
+ limitesMensais[mes]=valor;
+ localStorage.setItem("limitesMensais",JSON.stringify(limitesMensais));
+ atualizarTela();
+ alert("Limite mensal salvo com sucesso! 💜");
+}
+function limparFormulario(){
+ porId("descricao").value="";
+ porId("valor").value="";
+ porId("tipo").value="receita";
+ porId("dataMovimentacao").value=hoje();
+ porId("botaoAdicionar").textContent="Adicionar movimentação";
+ porId("botaoCancelar").style.display="none";
+ indiceEditando=null;
+}
+function adicionarMovimentacao(){
+ const descricao=porId("descricao").value.trim();
+ const valor=Number(porId("valor").value);
+ const tipo=porId("tipo").value,data=porId("dataMovimentacao").value;
+ if(!descricao||!Number.isFinite(valor)||valor<=0||!data){alert("Preencha a descrição, a data e um valor válido!");return;}
+ const item={descricao,valor,tipo,data};
+ if(indiceEditando===null) movimentacoes.push(item);
+ else movimentacoes[indiceEditando]=item;
+ limparFormulario();salvarDados();atualizarTela();
+}
+function editarMovimentacao(indice){
+ const item=movimentacoes[indice];
+ porId("descricao").value=item.descricao;
+ porId("valor").value=item.valor;
+ porId("tipo").value=item.tipo;
+ porId("dataMovimentacao").value=item.data||hoje();
+ indiceEditando=indice;
+ porId("botaoAdicionar").textContent="Salvar alterações";
+ porId("botaoCancelar").style.display="block";
+}
+function cancelarEdicao(){limparFormulario();}
+function excluirMovimentacao(indice){
+ movimentacoes.splice(indice,1);
+ if(indiceEditando===indice) limparFormulario();
+ else if(indiceEditando!==null&&indice>indiceEditando) indiceEditando--;
+ salvarDados();atualizarTela();
+}
+function exportarExcel(){
+ let csv="Descrição;Data;Valor;Tipo\n";
+ movimentacoes.forEach(item=>{
+  csv+=[item.descricao.replace(/;/g,","),item.data||"",item.valor.toFixed(2).replace(".",","),item.tipo==="receita"?"Receita":"Despesa"].join(";")+"\n";
+ });
+ const arquivo=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"});
+ const link=document.createElement("a");
+ link.href=URL.createObjectURL(arquivo);link.download="minhas_movimentacoes.csv";link.click();
+ URL.revokeObjectURL(link.href);
+}
+function atualizarHistorico(){
+ const meses={};
+ movimentacoes.forEach(item=>{
+  const mes=(item.data||"").slice(0,7);if(!mes)return;
+  if(!meses[mes])meses[mes]={receitas:0,despesas:0};
+  meses[mes][item.tipo==="receita"?"receitas":"despesas"]+=item.valor;
+ });
+ const tabela=porId("tabelaHistorico");tabela.innerHTML="";
+ Object.keys(meses).sort().reverse().forEach(mes=>{
+  const dados=meses[mes],[ano,numMes]=mes.split("-");
+  const nome=new Date(Number(ano),Number(numMes)-1).toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
+  const linha=document.createElement("tr");
+  [nome,dinheiro(dados.receitas),dinheiro(dados.despesas),dinheiro(dados.receitas-dados.despesas)].forEach(valor=>{
+   const celula=document.createElement("td");celula.textContent=valor;linha.appendChild(celula);
+  });
+  tabela.appendChild(linha);
+ });
+ if(!Object.keys(meses).length)tabela.innerHTML="<tr><td colspan='4'>Nenhum histórico ainda.</td></tr>";
+}
+function atualizarLimite(mes,despesas){
+ const limite=limitesMensais[mes]||0;
+ porId("limiteValor").value=limite||"";
+ const barra=porId("barraLimite"),texto=porId("textoLimite"),percentual=porId("porcentagemLimite"),alerta=porId("alertaLimite");
+ if(!limite){
+  texto.textContent="Defina um limite para o mês selecionado.";
+  barra.style.width="0%";percentual.textContent="0% utilizado";
+  alerta.className="alerta alerta-normal";alerta.textContent="Tudo tranquilo! Você ainda não definiu um limite.";return;
+ }
+ const usado=despesas/limite*100;
+ barra.style.width=Math.min(usado,100)+"%";
+ texto.textContent="Você gastou "+dinheiro(despesas)+" de "+dinheiro(limite);
+ percentual.textContent=usado.toFixed(1)+"% utilizado";
+ if(usado>=100){alerta.className="alerta alerta-estourado";alerta.textContent="🚨 ATENÇÃO! Você ultrapassou seu limite mensal!";}
+ else if(usado>=80){alerta.className="alerta alerta-atencao";alerta.textContent="⚠️ Cuidado! Você já utilizou 80% ou mais do seu limite.";}
+ else{alerta.className="alerta alerta-normal";alerta.textContent="💜 Você está dentro do seu limite de gastos. Continue assim!";}
+}
+function atualizarTela(){
+ const lista=porId("lista"),filtro=porId("filtro").value,mes=porId("mesSelecionado").value;
+ lista.innerHTML="";
+ let receitas=0,despesas=0,receitasMes=0,despesasMes=0;
+ movimentacoes.forEach((item,indice)=>{
+  if(item.tipo==="receita")receitas+=item.valor;else despesas+=item.valor;
+  if((item.data||"").slice(0,7)===mes){
+   if(item.tipo==="receita")receitasMes+=item.valor;else despesasMes+=item.valor;
+  }
+  if(filtro!=="todos"&&item.tipo!==filtro)return;
+  const linha=document.createElement("li");
+  const texto=document.createElement("span");
+  texto.textContent=`${item.descricao} - ${dinheiro(item.valor)} - ${item.tipo==="receita"?"Receita":"Despesa"} - ${item.data||""}`;
+  const editar=document.createElement("button");editar.textContent="Editar";editar.className="botao-editar";editar.onclick=()=>editarMovimentacao(indice);
+  const excluir=document.createElement("button");excluir.textContent="Excluir";excluir.className="botao-excluir";excluir.onclick=()=>excluirMovimentacao(indice);
+  linha.append(texto,editar,excluir);lista.appendChild(linha);
+ });
+ porId("totalReceitas").textContent=dinheiro(receitas);
+ porId("totalDespesas").textContent=dinheiro(despesas);
+ const saldo=receitas-despesas;porId("saldo").textContent=dinheiro(saldo);
+ const maior=Math.max(receitas,despesas,1);
+ porId("barraReceitas").style.width=receitas/maior*100+"%";
+ porId("barraDespesas").style.width=despesas/maior*100+"%";
+ porId("valorGraficoReceitas").textContent=dinheiro(receitas);
+ porId("valorGraficoDespesas").textContent=dinheiro(despesas);
+ let progresso=metaEconomia>0?Math.min(Math.max(saldo/metaEconomia*100,0),100):0;
+ porId("textoMeta").textContent=metaEconomia>0?"Meta: "+dinheiro(metaEconomia)+" | Falta: "+dinheiro(Math.max(0,metaEconomia-saldo)):"Defina sua meta para começar!";
+ porId("barraMeta").style.width=progresso+"%";
+ porId("progressoMeta").textContent=progresso.toFixed(1)+"% concluído";
+ porId("metaValor").value=metaEconomia||"";
+ porId("receitasMes").textContent=dinheiro(receitasMes);
+ porId("despesasMes").textContent=dinheiro(despesasMes);
+ porId("saldoMes").textContent=dinheiro(receitasMes-despesasMes);
+ atualizarLimite(mes,despesasMes);atualizarHistorico();
+}
+atualizarTela();
+</script>
+</body>
+</html>
+Resposta concluída
